@@ -1,4 +1,60 @@
 // ===================================
+// Рендер популярных товаров на главной странице
+// ===================================
+document.addEventListener('DOMContentLoaded', () => {
+  const popularGrid = document.getElementById('popular-grid');
+  
+  // Если мы на главной странице и данные загружены
+  if (popularGrid && window.productsData) {
+    // Берем первые 3 товара
+    const popularProducts = window.productsData.slice(0, 3);
+
+    popularProducts.forEach(product => {
+      // Создаем карточку
+      const card = document.createElement('article');
+      card.classList.add('product-card');
+
+      // Бейдж, если есть скидка
+      let badgeHtml = '';
+      if (product.discountPercent > 0) {
+        badgeHtml = `<span class="product-card__badge">Скидка</span>`;
+      }
+
+      // Формируем HTML-структуру карточки
+      card.innerHTML = `
+        ${badgeHtml}
+        <div class="product-card__image">
+          <img src="${product.image}" alt="${product.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+        </div>
+        <span class="product-card__category">${product.categoryName || product.category}</span>
+        <h3 class="product-card__title">${product.title}</h3>
+        <p class="product-card__description">${product.description}</p>
+        <p class="product-card__price">Цена: ${product.price.toLocaleString('ru-RU')} руб.</p>
+        <button class="button button--primary product-card__button" type="button" data-product="${product.title}">Заказать</button>
+        <a class="button button--secondary product-card__button" href="product.html?id=${product.id}" aria-label="Подробнее о ${product.title}">Подробнее</a>
+      `;
+
+      // Добавляем карточку в сетку
+      popularGrid.append(card);
+    });
+
+    // ВАЖНО: После добавления новых кнопок "Заказать", нужно заново 
+    // навесить на них обработчик для открытия модального окна!
+    const newOrderButtons = popularGrid.querySelectorAll('[data-product]');
+    const orderDialog = document.getElementById('order-dialog');
+    const selectedProductInput = document.getElementById('selected-product');
+
+    newOrderButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const productName = button.dataset.product || 'Не указан';
+        if (selectedProductInput) selectedProductInput.value = productName;
+        if (orderDialog) orderDialog.showModal();
+      });
+    });
+  }
+});
+
+// ===================================
 // Модальное окно заявки
 // ===================================
 const orderDialog = document.getElementById('order-dialog');
@@ -120,39 +176,7 @@ if (pageOrderForm) {
   });
 }
 
-// ===================================
-// Фильтр каталога (старая логика, оставлена для совместимости)
-// ===================================
-const filtersForm = document.getElementById('filters-form');
 
-if (filtersForm) {
-  const cards = document.querySelectorAll('.catalog-products .product-card');
-  const priceFrom = document.getElementById('price-from');
-  const priceTo = document.getElementById('price-to');
-
-  const applyFilters = () => {
-    const checkedCategories = Array.from(
-      filtersForm.querySelectorAll('input[name="category"]:checked')
-    ).map((cb) => cb.value);
-
-    const minPrice = priceFrom && priceFrom.value ? Number(priceFrom.value) : 0;
-    const maxPrice = priceTo && priceTo.value ? Number(priceTo.value) : Infinity;
-
-    cards.forEach((card) => {
-      const category = card.dataset.category;
-      const price = Number(card.dataset.price);
-      const categoryMatch = checkedCategories.length === 0 || checkedCategories.includes(category);
-      const priceMatch = price >= minPrice && price <= maxPrice;
-      card.style.display = categoryMatch && priceMatch ? '' : 'none';
-    });
-  };
-
-  filtersForm.addEventListener('change', applyFilters);
-  filtersForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    applyFilters();
-  });
-}
 
 // ===================================
 // Приветствие при повторном визите
@@ -184,23 +208,15 @@ if (welcomeBanner && welcomeText) {
 
 // ===================================
 // Подстановка данных товара по URL-параметру ?id=N
-// (объект переименован в productDetailData, чтобы не путать с массивом из data.js)
 // ===================================
-const productDetailData = {
-  1: { title: 'Товар 1', price: 1000, image: 'images/product-1.jpg', category: 'Электроника', badge: 'Скидка' },
-  2: { title: 'Товар 2', price: 1500, image: 'images/product-2.jpg', category: 'Аудио', badge: null },
-  3: { title: 'Товар 3', price: 2000, image: 'images/product-3.jpg', category: 'Компьютеры', badge: 'Новинка' },
-  4: { title: 'Товар 4', price: 2500, image: 'images/product-4.jpg', category: 'Электроника', badge: null },
-  5: { title: 'Товар 5', price: 3000, image: 'images/product-5.jpg', category: 'Аудио', badge: null },
-  6: { title: 'Товар 6', price: 3500, image: 'images/product-6.jpg', category: 'Компьютеры', badge: null },
-};
-
 const productDetail = document.querySelector('.product-detail');
 
-if (productDetail) {
+if (productDetail && window.productsData) {
   const params = new URLSearchParams(window.location.search);
-  const id = params.get('id') || '1';
-  const product = productDetailData[id];
+  const id = Number(params.get('id')) || 1;
+  
+  // Ищем товар в нашем массиве из data.js
+  const product = window.productsData.find(p => p.id === id);
 
   if (product) {
     // Меняем title страницы
@@ -219,26 +235,16 @@ if (productDetail) {
 
     // Меняем цену
     const price = productDetail.querySelector('.product-detail__price');
-    if (price) price.textContent = `Цена: ${product.price} руб.`;
-
-    // Меняем бейдж
-    const badge = productDetail.querySelector('.product-card__badge');
-    if (badge) {
-      if (product.badge) {
-        badge.textContent = product.badge;
-        badge.hidden = false;
-      } else {
-        badge.hidden = true;
-      }
-    }
+    if (price) price.textContent = `Цена: ${product.price.toLocaleString('ru-RU')} руб.`;
 
     // Меняем категорию в таблице
-    const categoryCell = document.querySelector('.product-table tbody tr:first-child td:last-child');
-    if (categoryCell) categoryCell.textContent = product.category;
+    // (Ищем ячейку по ID, который мы добавили в HTML, или по индексу)
+    const categoryCell = document.getElementById('product-category') || document.querySelector('.product-table tbody tr:first-child td:last-child');
+    if (categoryCell) categoryCell.textContent = product.categoryName || product.category;
 
     // Меняем цену в таблице
     const priceCell = document.querySelector('.product-table tbody tr:nth-child(2) td:last-child');
-    if (priceCell) priceCell.textContent = `${product.price} руб.`;
+    if (priceCell) priceCell.textContent = `${product.price.toLocaleString('ru-RU')} руб.`;
 
     // Меняем data-product у кнопки «Заказать»
     const orderBtn = productDetail.querySelector('[data-product]');
@@ -398,3 +404,65 @@ if (typeof window.productsData !== 'undefined') {
 } else {
   console.log('ℹ️ Массив товаров (window.productsData) не найден на этой странице. Статистика ПЗ №16 пропущена.');
 }
+
+// ===================================
+// Рендер популярных товаров на главной
+// ===================================
+document.addEventListener('DOMContentLoaded', () => {
+  const popularGrid = document.getElementById('popular-grid');
+  
+  // Если контейнер не найден (мы не на главной), просто выходим
+  if (!popularGrid) return;
+
+  // Если данные из data.js по какой-то причине не загрузились, выводим ошибку
+  if (!window.productsData) {
+    console.error('Ошибка: массив productsData не найден. Проверьте, подключен ли data.js!');
+    return;
+  }
+
+  // Берем первые 3 товара
+  const popularProducts = window.productsData.slice(0, 3);
+
+  // Очищаем контейнер на всякий случай
+  popularGrid.textContent = '';
+
+  popularProducts.forEach(product => {
+    const card = document.createElement('article');
+    card.classList.add('product-card');
+
+    // Бейдж скидки
+    let badgeHtml = '';
+    if (product.discountPercent > 0) {
+      badgeHtml = `<span class="product-card__badge">Скидка</span>`;
+    }
+
+    // Собираем HTML карточки (безопасно, так как данные из нашего массива)
+    card.innerHTML = `
+      ${badgeHtml}
+      <div class="product-card__image">
+        <img src="${product.image}" alt="${product.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+      </div>
+      <span class="product-card__category">${product.categoryName || product.category}</span>
+      <h3 class="product-card__title">${product.title}</h3>
+      <p class="product-card__description">${product.description}</p>
+      <p class="product-card__price">Цена: ${product.price.toLocaleString('ru-RU')} руб.</p>
+      <button class="button button--primary product-card__button" type="button" data-product="${product.title}">Заказать</button>
+      <a class="button button--secondary product-card__button" href="product.html?id=${product.id}" aria-label="Подробнее о ${product.title}">Подробнее</a>
+    `;
+
+    popularGrid.append(card);
+  });
+
+  // Привязываем событие клика к новым кнопкам "Заказать"
+  const newOrderButtons = popularGrid.querySelectorAll('[data-product]');
+  const orderDialog = document.getElementById('order-dialog');
+  const selectedProductInput = document.getElementById('selected-product');
+
+  newOrderButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      const productName = button.dataset.product || 'Не указан';
+      if (selectedProductInput) selectedProductInput.value = productName;
+      if (orderDialog) orderDialog.showModal();
+    });
+  });
+});

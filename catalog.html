@@ -32,6 +32,7 @@
           <li class="site-nav__item"><a class="site-nav__link" href="order.html">Заявка</a></li>
           <li class="site-nav__item"><a class="site-nav__link" href="about.html">О нас</a></li>
           <li class="site-nav__item"><a class="site-nav__link" href="contacts.html">Контакты</a></li>
+          <li class="site-nav__item"><a class="site-nav__link" href="cart.html">Корзина (<span class="cart-counter">0</span>)</a></li>
         </ul>
       </nav>
     </div>
@@ -56,11 +57,11 @@
         <form class="filters-form" id="filters-form" action="#" method="get">
           <fieldset>
             <legend>Категория</legend>
-            <label><input type="checkbox" name="category" value="electronics"> Электроника</label>
+            <label><input type="checkbox" name="category" value="kitchen"> Кухня</label>
+            <label><input type="checkbox" name="category" value="home"> Дом</label>
             <label><input type="checkbox" name="category" value="audio"> Аудио</label>
-            <label><input type="checkbox" name="category" value="computers"> Компьютеры</label>
+            <label><input type="checkbox" name="category" value="electronics"> Электроника</label>
           </fieldset>
-
           <fieldset>
             <legend>Цена</legend>
             <label for="price-from">От</label>
@@ -88,6 +89,7 @@
               <option value="all">Все категории</option>
               <option value="kitchen">Кухня</option>
               <option value="home">Дом</option>
+              <option value="audio">Аудио</option>
               <option value="electronics">Электроника</option>
             </select>
           </div>

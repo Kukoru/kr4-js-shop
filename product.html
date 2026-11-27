@@ -56,8 +56,13 @@
             Краткое описание учебного товара. Здесь размещается информация о назначении,
             особенностях и преимуществах товара. Этот блок можно расширять на следующих занятиях.
           </p>
+          <!-- Кнопка добавления в корзину -->
+          <button class="button button--primary" type="button" id="add-to-cart-detail" data-product-id="1">В корзину</button>
+          <!-- Кнопка "Заказать" (оставим как есть, если нужна модалка) -->
           <button class="button button--primary" type="button" data-product="Товар 1">Заказать</button>
           <a class="button button--secondary" href="catalog.html">Вернуться в каталог</a>
+          <!-- <button class="button button--primary" type="button" data-product="Товар 1">Заказать</button>
+          <a class="button button--secondary" href="catalog.html">Вернуться в каталог</a> -->
         </div>
       </div>
     </section>
@@ -176,6 +181,27 @@
       </div>
     </form>
   </dialog>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const addButton = document.getElementById('add-to-cart-detail');
+      if (addButton) {
+        addButton.addEventListener('click', () => {
+          // Получаем ID из URL (наша страница уже умеет это делать в main.js)
+          const urlParams = new URLSearchParams(window.location.search);
+          const productId = Number(urlParams.get('id')) || 1;
+          
+          if (typeof addToCart === 'function') {
+            addToCart(productId);
+            addButton.textContent = 'Добавлено ✓';
+            setTimeout(() => {
+              addButton.textContent = 'В корзину';
+            }, 1000);
+          }
+        });
+      }
+    });
+  </script>
 
 </body>
 </html>
